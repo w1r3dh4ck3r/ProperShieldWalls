@@ -3,7 +3,7 @@
 **Date:** 2026-07-09
 **Game version:** Bannerlord v1.4.6
 **Module Id:** `ProperShieldWalls` (unchanged)
-**Repo:** `~/AI/projects/ProperShieldWalls` (`git@github.com:w1r3dh4ck3r/ProperShieldWalls.git`)
+**Repo:** `~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls` (`git@github.com:w1r3dh4ck3r/ProperShieldWalls.git`)
 **Status:** design approved, not yet implemented
 
 ---

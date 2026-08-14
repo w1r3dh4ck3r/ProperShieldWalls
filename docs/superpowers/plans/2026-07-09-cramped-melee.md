@@ -20,7 +20,7 @@
 - **`Agent.MovementFlags` and `Agent.Formation` are unsynchronized — main thread only.** Do not touch them from `OnTickParallel`.
 - **Build command (always this exact form):**
   ```bash
-  cd ~/AI/projects/ProperShieldWalls && ~/.dotnet/dotnet build ProperShieldWalls.csproj -c Release -nologo
+  cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls && ~/.dotnet/dotnet build ProperShieldWalls.csproj -c Release -nologo
   ```
   On WSL, `Directory.Build.targets` redirects `OutputPath` to the live game folder — **a successful build deploys the DLL**. Confirm the game is not running first.
 - **New `.cs` files MUST get an explicit `<Compile Include="..." />` entry in `ProperShieldWalls.csproj`.** This is a legacy csproj; there is no globbing. A missing entry means the file silently is not compiled.
@@ -67,7 +67,7 @@ The repo currently builds clean at HEAD (verified). This task removes six of the
 - [ ] **Step 1: Verify the baseline builds before you change anything**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 ~/.dotnet/dotnet build ProperShieldWalls.csproj -c Release -nologo 2>&1 | tail -5
 ```
 
@@ -76,7 +76,7 @@ Expected: `Build succeeded.` with `0 Error(s)`. If it fails, stop — something 
 - [ ] **Step 2: Delete the othismos sources**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git rm -q OthismosState.cs StaminaReader.cs
 git rm -q Behaviours/OthismosBehaviour.cs Behaviours/EngagementDetector.cs Behaviours/LockStateManager.cs \
           Behaviours/SlotEnforcer.cs Behaviours/StabForcer.cs Behaviours/PressureResolver.cs
@@ -275,7 +275,7 @@ In `ProperShieldWalls.csproj`, wrap these five `<Compile>` lines in an XML comme
 Also in `SubModule.cs`, comment out `using ProperShieldWalls.Behaviours;` and the `mission.AddMissionBehavior(new CrowdStateBehavior());` line inside `OnMissionBehaviorInitialize` (leave `base.OnMissionBehaviorInitialize(mission);`). Task 6 restores both.
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 ~/.dotnet/dotnet build ProperShieldWalls.csproj -c Release -nologo 2>&1 | tail -5
 ```
 
@@ -289,7 +289,7 @@ Change `<Version value="v1.1.0"/>` to `<Version value="v2.0.0"/>` and delete the
 - [ ] **Step 10: Commit**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git add -A
 git commit -m "refactor!: strip othismos system to a green skeleton
 
@@ -464,7 +464,7 @@ Create `ProperShieldWalls.Tests/ProperShieldWalls.Tests.csproj`:
 - [ ] **Step 3: Run the tests to verify they fail**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 ~/.dotnet/dotnet test ProperShieldWalls.Tests/ProperShieldWalls.Tests.csproj -v q --nologo 2>&1 | tail -15
 ```
 
@@ -527,7 +527,7 @@ namespace ProperShieldWalls
 - [ ] **Step 5: Run the tests to verify they pass**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 ~/.dotnet/dotnet test ProperShieldWalls.Tests/ProperShieldWalls.Tests.csproj -v q --nologo 2>&1 | tail -8
 ```
 
@@ -536,7 +536,7 @@ Expected: `Passed!` with `Passed: 10`.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git add CrowdState.cs ProperShieldWalls.Tests Directory.Build.props Directory.Build.targets
 git commit -m "feat: add CrowdState with xUnit coverage
 
@@ -663,7 +663,7 @@ public class AttackRemapTests
 - [ ] **Step 3: Run the tests to verify they fail**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 ~/.dotnet/dotnet test ProperShieldWalls.Tests/ProperShieldWalls.Tests.csproj -v q --nologo 2>&1 | tail -15
 ```
 
@@ -707,7 +707,7 @@ namespace ProperShieldWalls
 - [ ] **Step 5: Run the tests to verify they pass**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 ~/.dotnet/dotnet test ProperShieldWalls.Tests/ProperShieldWalls.Tests.csproj -v q --nologo 2>&1 | tail -8
 ```
 
@@ -716,7 +716,7 @@ Expected: `Passed!` with `Passed: 20`.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git add AttackRemap.cs ProperShieldWalls.Tests
 git commit -m "feat: add AttackRemap pure decision function with xUnit coverage
 
@@ -833,7 +833,7 @@ namespace ProperShieldWalls.Patches
 - [ ] **Step 3: Build to verify it compiles**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 ~/.dotnet/dotnet build ProperShieldWalls.csproj -c Release -nologo 2>&1 | tail -5
 ```
 
@@ -856,7 +856,7 @@ Expected: `1`.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git add Patches/WindupTransparencyPatch.cs ProperShieldWalls.csproj
 git commit -m "feat: windup transparency — friendly wind-up hits pass through
 
@@ -998,7 +998,7 @@ namespace ProperShieldWalls.Patches
 - [ ] **Step 3: Build to verify it compiles**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 ~/.dotnet/dotnet build ProperShieldWalls.csproj -c Release -nologo 2>&1 | tail -5
 ```
 
@@ -1021,7 +1021,7 @@ Expected: `1` then `1`.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git add Patches/AttackGatePatches.cs ProperShieldWalls.csproj
 git commit -m "feat: cramped attack gating for player and AI
 
@@ -1102,7 +1102,7 @@ namespace ProperShieldWalls.Behaviours
 - [ ] **Step 3: Build to verify it compiles**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 ~/.dotnet/dotnet build ProperShieldWalls.csproj -c Release -nologo 2>&1 | tail -5
 ```
 
@@ -1111,7 +1111,7 @@ Expected: `Build succeeded.` `0 Error(s)`.
 - [ ] **Step 4: Re-run the unit tests to confirm nothing regressed**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 ~/.dotnet/dotnet test ProperShieldWalls.Tests/ProperShieldWalls.Tests.csproj -v q --nologo 2>&1 | tail -8
 ```
 
@@ -1120,7 +1120,7 @@ Expected: `Passed!` with `Passed: 20`.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git add Behaviours/CrowdStateBehavior.cs SubModule.cs ProperShieldWalls.csproj
 git commit -m "feat: reset CrowdState per mission
 
@@ -1152,7 +1152,7 @@ Invoke the `bannerlord-backup` skill. This is mandatory before any change to `La
 On WSL, `Directory.Build.targets` redirects `OutputPath` into the live game folder, so the build *is* the deploy.
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 ~/.dotnet/dotnet build ProperShieldWalls.csproj -c Release -nologo 2>&1 | tail -5
 ls -l "/mnt/d/SteamLibrary/steamapps/common/Mount & Blade II Bannerlord/Modules/ProperShieldWalls/bin/Win64_Shipping_Client/ProperShieldWalls.dll"
 ls -l "/mnt/d/SteamLibrary/steamapps/common/Mount & Blade II Bannerlord/Modules/ProperShieldWalls/SubModule.xml"
@@ -1216,7 +1216,7 @@ Toggling `Enabled` off in MCM must restore vanilla behavior exactly. If it does 
 Append a dated entry to `notes.md` covering what shipped, which of the three open questions resolved which way, and the measured `WindupThreshold`.
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git add notes.md AttackRemap.cs Settings.cs ProperShieldWalls.Tests
 git commit -m "docs: v2 in-game validation results and tuned WindupThreshold
 

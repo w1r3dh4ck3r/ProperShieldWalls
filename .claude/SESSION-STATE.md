@@ -121,7 +121,7 @@ If a real symptom ever appears, the next roots are `[StrongHandle]` (native-inte
   never would. A config audit says what we *asked for*; the artifacts on disk say what is *happening*.
 
 ## Key facts (durable — the rest is in the wiki)
-- **The LIVE RBM fork is `~/AI/projects/RBMFork`. `RealisticBattleAiPerf` is RETIRED** (its own `SUPERSEDED.md`);
+- **The LIVE RBM fork is `~/AI/projects/Modding/Bannerlord/mods/RBMFork`. `RealisticBattleAiPerf` is RETIRED** (its own `SUPERSEDED.md`);
   the game's `Modules/` has no `RBM` dir. A fix deployed there is a **silent no-op**.
 - **`SpearPreferenceFork/src/` is GENERATED** from the stock DLL. Local fixes live in `scripts/local-fixes.patch`
   (6 hunks), which `normalize.sh` re-applies and **aborts without**. Edit `src/`, then REGENERATE the patch —
@@ -156,7 +156,7 @@ battles and see if the AVEs stop. Costs nothing to set up.
 
 ## Files to touch next
 **The wielding fix is DONE and VALIDATED IN-GAME 2026-07-21.** It lives in
-`~/AI/projects/SpearPreferenceFork` (branch `feat/rear-rank-spear-wield`, shipped + deployed). It did not
+`~/AI/projects/Modding/Bannerlord/mods/SpearPreferenceFork` (branch `feat/rear-rank-spear-wield`, shipped + deployed). It did not
 land in RBMFork or PickupMeleeWeapons: the root cause was `SpearPreferenceFork`'s OWN sidearm Schmitt
 trigger being rank-blind, so a second-rank man ~2 m from the enemy his neighbour is fighting tripped the
 "enemy on top of me, draw the sidearm" rule. That model is the LAST WRITER of the favour multipliers, so
@@ -165,7 +165,7 @@ this was never the dead-on-arrival RBM-favour path.
 **The validation used THIS repo's census in the same battle** (15:20:35): PSW recorded rank≥1 polearm
 wield **3.2% → 39.5%**, swing share 88.2% → 52.6%, absolute polearm thrusts 108 → 408 (3.8×). Mark:
 *"I like the way the battle is going visually."* SpearPreferenceFork defaults kept, no code change. Full
-write-up: `~/AI/projects/bannerlordmodding/notes.md` (2026-07-21 pt3).
+write-up: `~/AI/projects/Modding/Bannerlord/tooling/bannerlordmodding/notes.md` (2026-07-21 pt3).
 
 **Still-open debt in this repo (not blocking — the census's job is done):** the two instrument defects
 noted above — `reach>=200` bucketing (`LiveArcCensus.cs:48-49`) and the `IN FRONT` denominator

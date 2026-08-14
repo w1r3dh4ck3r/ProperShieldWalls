@@ -183,7 +183,7 @@ public class LiveArcCensusTests
 
 - [ ] **Step 3: Run the tests to verify they fail**
 
-Run: `cd ~/AI/projects/ProperShieldWalls && ~/.dotnet/dotnet test ProperShieldWalls.Tests -v q`
+Run: `cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls && ~/.dotnet/dotnet test ProperShieldWalls.Tests -v q`
 Expected: FAIL — compile error, `The name 'LiveArcCensus' does not exist in the current context` (or `CS0234`).
 
 - [ ] **Step 4: Write the implementation**
@@ -267,13 +267,13 @@ namespace ProperShieldWalls
 
 - [ ] **Step 5: Run the tests to verify they pass**
 
-Run: `cd ~/AI/projects/ProperShieldWalls && ~/.dotnet/dotnet test ProperShieldWalls.Tests -v q`
+Run: `cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls && ~/.dotnet/dotnet test ProperShieldWalls.Tests -v q`
 Expected: PASS. All prior tests still pass — the suite total should be the previous count plus 15 (this file adds 15 `[Fact]`s).
 
 - [ ] **Step 6: Commit**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git add LiveArcCensus.cs ProperShieldWalls.Tests/LiveArcCensusTests.cs ProperShieldWalls.Tests/ProperShieldWalls.Tests.csproj
 git commit -m "feat(diag): pure bucketing + key construction for the live-arc census"
 ```
@@ -393,18 +393,18 @@ Immediately before the closing `Append("[PSW] ========================");` line,
 
 - [ ] **Step 6: Build to verify it compiles**
 
-Run: `cd ~/AI/projects/ProperShieldWalls && ~/.dotnet/dotnet build -c Release`
+Run: `cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls && ~/.dotnet/dotnet build -c Release`
 Expected: `Build succeeded.` with 0 errors. Warnings unchanged from before the task.
 
 - [ ] **Step 7: Run the tests**
 
-Run: `cd ~/AI/projects/ProperShieldWalls && ~/.dotnet/dotnet test ProperShieldWalls.Tests -v q`
+Run: `cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls && ~/.dotnet/dotnet test ProperShieldWalls.Tests -v q`
 Expected: PASS, same count as end of Task 1. (`Diagnostics.cs` is not source-linked, so this proves Task 1 still builds — it does not exercise the adapter.)
 
 - [ ] **Step 8: Commit**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git add Diagnostics.cs
 git commit -m "feat(diag): count and report live-arc rejections by rank, weapon, reach and strike"
 ```
@@ -446,24 +446,24 @@ with:
 
 - [ ] **Step 2: Verify nothing else changed**
 
-Run: `cd ~/AI/projects/ProperShieldWalls && git diff Patches/WindupTransparencyPatch.cs`
+Run: `cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls && git diff Patches/WindupTransparencyPatch.cs`
 
 Expected: exactly one hunk, adding the `Diagnostics.RecordLiveArc` call and the comment. Confirm by inspection that **no `return true` was altered, no `return false` was introduced, and no new `try`/`catch` was added** — the call sits inside the `Prefix`'s existing `try`.
 
 - [ ] **Step 3: Build**
 
-Run: `cd ~/AI/projects/ProperShieldWalls && ~/.dotnet/dotnet build -c Release`
+Run: `cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls && ~/.dotnet/dotnet build -c Release`
 Expected: `Build succeeded.` with 0 errors.
 
 - [ ] **Step 4: Run the tests**
 
-Run: `cd ~/AI/projects/ProperShieldWalls && ~/.dotnet/dotnet test ProperShieldWalls.Tests -v q`
+Run: `cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls && ~/.dotnet/dotnet test ProperShieldWalls.Tests -v q`
 Expected: PASS, same count as Task 2.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git add Patches/WindupTransparencyPatch.cs
 git commit -m "feat(diag): record every live-arc rejection into the census"
 ```
@@ -494,7 +494,7 @@ Expected: `not running`. **Match the family, never one exe name** — Mark launc
 Build output stays in the repo, so deploy is a deliberate copy:
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 cp bin/Release/ProperShieldWalls.dll \
    "/mnt/d/SteamLibrary/steamapps/common/Mount & Blade II Bannerlord/Modules/ProperShieldWalls/bin/Win64_Shipping_Client/ProperShieldWalls.dll"
 ```
@@ -502,7 +502,7 @@ cp bin/Release/ProperShieldWalls.dll \
 - [ ] **Step 3: Prove the deployed binary is the new one**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 sha256sum bin/Release/ProperShieldWalls.dll \
   "/mnt/d/SteamLibrary/steamapps/common/Mount & Blade II Bannerlord/Modules/ProperShieldWalls/bin/Win64_Shipping_Client/ProperShieldWalls.dll"
 strings -a "/mnt/d/SteamLibrary/steamapps/common/Mount & Blade II Bannerlord/Modules/ProperShieldWalls/bin/Win64_Shipping_Client/ProperShieldWalls.dll" | grep -c RecordLiveArc
@@ -580,7 +580,7 @@ Append a dated entry to `notes.md` with the raw census block, the row the decisi
 - [ ] **Step 6: Commit**
 
 ```bash
-cd ~/AI/projects/ProperShieldWalls
+cd ~/AI/projects/Modding/Bannerlord/mods/ProperShieldWalls
 git add notes.md .claude/SESSION-STATE.md
 git commit -m "docs: rank-2 thrust Stage 1 measurement result"
 ```
