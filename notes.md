@@ -1,6 +1,26 @@
 # ProperShieldWalls — AI Handoff Log
 
 
+## 2026-08-15 (pt2) — DEPLOYED + positioned in the load order, kept DISABLED (Mark's request)
+
+Deployed the fixed DLL and re-added PSW to the live modlist. Two facts the deploy surfaced, both worth knowing:
+**PSW had never actually been deployed** — `Modules/ProperShieldWalls/bin/Win64_Shipping_Client/` was EMPTY (only
+the folder + SubModule.xml existed) — and **PSW had fallen out of the load order entirely** (absent from today's
+live LauncherData AND the 08-13 backup; last seen in the 07-14 GoldStandard). So this was a first real deploy +
+re-add, not an update.
+
+- `bl-deploy ProperShieldWalls bin/Release/ProperShieldWalls.dll` — sha256-verified at destination,
+  `deployed.json` provenance = `master@70a5b10`. Game confirmed closed first (broad `bannerlord|taleworlds` match).
+- Inserted into SP load order at **slot 38, between `RealisticCombatSounds` and `PickupMeleeWeapons`**,
+  `IsSelected=false` (DISABLED). That is the exact slot PSW held in the 07-14 GoldStandard (tail of the combat
+  cluster); all deps (Harmony/ButterLib/UIExtenderEx/MBOptionScreen/Native/SandBoxCore/Sandbox) load above it, and
+  PSW's Harmony priorities (`Priority.Last` on GetDefendCollisionResults, `Priority.High` on MeleeHitCallback)
+  handle combat-patch ordering independent of load position. LauncherData backed up first
+  (`Configs/LauncherData.xml.bak_20260815_prePSWinsert`); XML re-parsed clean at 78 mods.
+
+Because it is disabled it will not load — nothing to validate in-game until Mark enables it in the launcher (the
+census stays gated behind `DiagnosticLogging=False` even then).
+
 ## 2026-08-15 — both census instrument defects FIXED (TDD); dt-clamp question closed as a negative result
 
 Mark picked "fix the instrument debt." Both recorded defects fixed under TDD — 98 tests green (was 95),

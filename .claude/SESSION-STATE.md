@@ -21,9 +21,14 @@ That standing gameplay question is answered — no fault — and its old DEFERRE
 Edited `LiveArcCensus.cs` (LengthBucket + new LengthBucketOrder) and `LiveArcAggregate.cs` (reach distribution
 replaces `_rank1PlusReach200`; IN FRONT uses new `PctOfRankOnePlusPolearmThrust`). Tests rewritten first, watched
 fail (CS0117 missing LengthBucketOrder), then green (98/98). Mod DLL built clean (0 warnings). Grep confirmed no
-second copy of the `200`/reach logic. **NOT committed** (no-auto-commit rule — awaiting Mark's go). **NOT deployed**
-— game was running (Mark playing); code is inert with `DiagnosticLogging=False`, so deploy waits for game close.
-Files changed on disk: `LiveArcCensus.cs`, `LiveArcAggregate.cs`, both test files, the spec, `notes.md`, this file.
+second copy of the `200`/reach logic. Committed + pushed `master@70a5b10` (7 files).
+
+**DEPLOYED + POSITIONED 2026-08-15 (game closed).** `bl-deploy` put the DLL in
+`Modules/ProperShieldWalls/bin/Win64_Shipping_Client/` (sha256-verified, `deployed.json` = `master@70a5b10`) — the
+bin was EMPTY before, PSW had never actually been deployed. Inserted into the live SP load order at slot 38,
+between `RealisticCombatSounds` and `PickupMeleeWeapons`, **`IsSelected=false` (disabled)** — the exact slot from
+the 07-14 GoldStandard backup. LauncherData backup: `Configs/LauncherData.xml.bak_20260815_prePSWinsert`.
+(PSW had fallen out of the load order entirely; the 08-13 backup lacked it too.)
 
 ## Deployed 2026-07-13
 - **`SpearPreferenceFork@10f2e06`** — **VALIDATED IN-GAME 2026-07-17, flapping stopped. CLOSED.** Schmitt trigger
@@ -164,4 +169,4 @@ If Stage 2's collision half is ever built, the file here is `Patches/WindupTrans
 un-frozen by `ContinueChecking`, actually reaches the enemy behind. Only an in-game test settles that.
 Re-Read any file before editing — compaction wipes the harness's read-state.
 
-<!-- session-state-sync: last written by session 98385755 at 2026-08-15 11:30:10 -0300 -->
+<!-- session-state-sync: last written by session 98385755 at 2026-08-15 12:04:23 -0300 -->
