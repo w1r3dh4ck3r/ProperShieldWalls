@@ -127,50 +127,50 @@ public class LiveArcAggregateTests
         Assert.Contains(lines, l => l.Contains("rank>=1: 0"));
     }
 
+    // --- Reach distribution (replaces the degenerate reach>=200 boolean, 2026-08-15). The
+    // native roster tops out near 200cm, so a single ">=200" cutoff fired ~0% regardless of the
+    // army. A per-bucket distribution can never be mis-calibrated: any future threshold question
+    // is answered by summing the buckets. ---
+
     [Fact]
-    public void ReachAtLeast200_CountedForRankOnePlusOnly()
+    public void ReachDistribution_BucketsRankOnePlusStrikesByLength()
     {
         var agg = new LiveArcAggregate();
-        agg.Add(1, "OneHandedSword", 250, 0, false, "front");  // rank>=1, reach>=200
-        agg.Add(0, "OneHandedSword", 250, 0, false, "front");  // rank 0, must NOT count
+        agg.Add(1, "OneHandedSword", 100, 0, false, "front");    // <120
+        agg.Add(1, "OneHandedPolearm", 130, 1, false, "front");  // 120-149
+        agg.Add(1, "OneHandedPolearm", 160, 1, false, "front");  // 150-179
+        agg.Add(1, "TwoHandedPolearm", 190, 1, false, "front");  // 180-199
+        agg.Add(1, "TwoHandedPolearm", 250, 1, false, "front");  // 200+
 
         var lines = agg.Render(agg.Total);
 
-        Assert.Contains(lines, l => l.Contains("rank>=1 with reach>=200: 1"));
-    }
-
-    // --- F1: every rank>=1 sub-metric must print BOTH denominators ---
-
-    [Fact]
-    public void ReachAtLeast200_ReportsPercentOfRankOnePlus_NotJustWeaponStrikes()
-    {
-        var agg = new LiveArcAggregate();
-        // 10 rank>=1 strikes, EVERY one carrying reach>=200 -- 100% of rank>=1.
-        for (int i = 0; i < 10; i++)
-            agg.Add(1, "TwoHandedPolearm", 300, 1, false, "front");
-        // 90 rank-0 strikes with reach<200, padding the weapon-strike population so
-        // rank>=1 sits at 10% of weapon strikes -- squarely inside §5 row 3's 5-20% band,
-        // the exact regime the brief says is "essentially the only regime row 3 is reached".
-        for (int i = 0; i < 90; i++)
-            agg.Add(0, "OneHandedSword", 90, 0, false, "front");
-
-        var lines = agg.Render(agg.Total);
-
-        // Sharp regression: with the old single-denominator arithmetic this line reports
-        // "10.0%" (of weapon strikes) even though every single rank>=1 man carries reach>=200.
-        // A correct reader must see "100.0% of rank>=1" to answer §5 row 3 correctly.
-        Assert.Contains(lines, l => l.Contains("rank>=1 with reach>=200: 10") && l.Contains("100.0% of rank>=1"));
+        Assert.Contains(lines, l => l.Contains(
+            "rank>=1 reach distribution: <120=1 120-149=1 150-179=1 180-199=1 200+=1"));
     }
 
     [Fact]
-    public void ReachAtLeast200_RankOnePlusZero_RendersZeroPercentOfRankOnePlus_NoDivideByZero()
+    public void ReachDistribution_ExcludesRankZero()
     {
         var agg = new LiveArcAggregate();
-        agg.Add(0, "OneHandedSword", 250, 0, false, "front"); // rank 0 only -- rank>=1 population is empty
+        agg.Add(1, "OneHandedPolearm", 250, 1, false, "front"); // rank>=1, 200+
+        agg.Add(0, "OneHandedPolearm", 250, 1, false, "front"); // rank 0, must NOT count
 
         var lines = agg.Render(agg.Total);
 
-        Assert.Contains(lines, l => l.Contains("rank>=1 with reach>=200: 0") && l.Contains("0.0% of rank>=1"));
+        Assert.Contains(lines, l => l.Contains(
+            "rank>=1 reach distribution: <120=0 120-149=0 150-179=0 180-199=0 200+=1"));
+    }
+
+    [Fact]
+    public void ReachDistribution_EmptyRankOnePlus_RendersAllZeros()
+    {
+        var agg = new LiveArcAggregate();
+        agg.Add(0, "OneHandedSword", 250, 0, false, "front"); // rank 0 only -- rank>=1 empty
+
+        var lines = agg.Render(agg.Total);
+
+        Assert.Contains(lines, l => l.Contains(
+            "rank>=1 reach distribution: <120=0 120-149=0 150-179=0 180-199=0 200+=0"));
     }
 
     [Fact]
@@ -207,21 +207,60 @@ public class LiveArcAggregateTests
         Assert.Contains(lines, l => l.Contains("rank>=1 polearm Thrust: 0 vs polearm Swing: 3")); // polearm-only
     }
 
+    // --- Defect 2: the IN FRONT line's denominator is rank>=1 POLEARM THRUSTS, not all rank>=1.
+    // The old "% of rank>=1" mixed ~3000 sword swings into the denominator and read ~1% where the
+    // meaningful figure was ~30%. front is a strict subset of polearm thrusts, so the new figure
+    // is bounded 0-100%. ---
+
     [Fact]
-    public void PolearmThrustInFront_ReportsPercentOfRankOnePlus_SameShapeAsReach200()
+    public void PolearmThrustInFront_UsesPolearmThrustDenominator_ReproducingThe3vs30Divergence()
     {
         var agg = new LiveArcAggregate();
-        // 4 rank>=1 polearm Thrusts, all landed "front" -- 100% of rank>=1.
-        for (int i = 0; i < 4; i++)
-            agg.Add(2, "TwoHandedPolearm", 300, 1, false, "front");
-        // 36 rank-0 strikes padding the weapon-strike population so rank>=1 sits at 10%.
-        for (int i = 0; i < 36; i++)
-            agg.Add(0, "OneHandedSword", 90, 0, false, "front");
+        // 10 rank>=1 polearm thrusts, 3 of them directly in front.
+        for (int i = 0; i < 3; i++)
+            agg.Add(1, "TwoHandedPolearm", 190, 1, false, "front");
+        for (int i = 0; i < 7; i++)
+            agg.Add(1, "TwoHandedPolearm", 190, 1, false, "other-file");
+        // 90 rank>=1 sword SWINGS -- inflate rank>=1 to 100 but NOT the polearm-thrust
+        // denominator. Old arithmetic: 3/100 = 3.0%. Correct: 3/10 = 30.0%.
+        for (int i = 0; i < 90; i++)
+            agg.Add(1, "OneHandedSword", 100, 0, false, "front");
 
         var lines = agg.Render(agg.Total);
 
         Assert.Contains(lines, l =>
-            l.Contains("rank>=1 polearm Thrust IN FRONT (rel=front): 4") && l.Contains("100.0% of rank>=1"));
+            l.Contains("rank>=1 polearm Thrust IN FRONT (rel=front): 3") &&
+            l.Contains("30.0% of rank>=1 polearm thrusts"));
+        // The misleading "% of rank>=1)" reading must be gone from this specific line.
+        Assert.DoesNotContain(lines, l => l.Contains("IN FRONT") && l.Contains("% of rank>=1)"));
+    }
+
+    [Fact]
+    public void PolearmThrustInFront_AllInFront_Reports100Percent_TheCeiling()
+    {
+        var agg = new LiveArcAggregate();
+        // 4 rank>=1 polearm Thrusts, all in front -- front is a strict subset, so 100% is the max.
+        for (int i = 0; i < 4; i++)
+            agg.Add(2, "TwoHandedPolearm", 190, 1, false, "front");
+
+        var lines = agg.Render(agg.Total);
+
+        Assert.Contains(lines, l =>
+            l.Contains("rank>=1 polearm Thrust IN FRONT (rel=front): 4") &&
+            l.Contains("100.0% of rank>=1 polearm thrusts"));
+    }
+
+    [Fact]
+    public void PolearmThrustInFront_ZeroPolearmThrusts_RendersZeroPercent_NoDivideByZero()
+    {
+        var agg = new LiveArcAggregate();
+        agg.Add(1, "OneHandedSword", 100, 0, false, "front"); // rank>=1 but no polearm thrust
+
+        var lines = agg.Render(agg.Total);
+
+        Assert.Contains(lines, l =>
+            l.Contains("rank>=1 polearm Thrust IN FRONT (rel=front): 0") &&
+            l.Contains("0.0% of rank>=1 polearm thrusts"));
     }
 
     // --- F3: relative position must never fall back to "front" when formations differ ---

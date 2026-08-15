@@ -1,6 +1,44 @@
 # ProperShieldWalls — AI Handoff Log
 
 
+## 2026-08-15 — both census instrument defects FIXED (TDD); dt-clamp question closed as a negative result
+
+Mark picked "fix the instrument debt." Both recorded defects fixed under TDD — 98 tests green (was 95),
+mod DLL builds clean (0 warnings). **NOT deployed:** the game was running (Mark playing), and the code is
+inert unless `DiagnosticLogging` is on (it is off), so deploy waits for the game to close. No urgency.
+
+**Defect 1 — reach bucketing. The real fix was to STOP having a threshold, not to move it.** The advisor's
+call, and it is the load-bearing decision here: re-picking `reach≥200` → `reach≥180` would be the same sin
+with a new number — another cutoff chosen from an assumption we can't verify, which is exactly what produced
+the degenerate row 3. Instead the aggregate now renders a per-bucket `rank>=1 reach distribution`
+(`<120/120-149/150-179/180-199/200+`); any future threshold question is answered by summing. The bucket
+boundaries live in ONE place, `LiveArcCensus.LengthBucketOrder`, deliberately — a second copy of the
+thresholds in the aggregate is precisely the drift trap that let the denominator bug survive onto a second
+line last time. Before editing I grepped the whole repo for a second `200`/reach copy (incl. `Diagnostics.cs`,
+which I had not read): none — `Diagnostics` just reads `WeaponLength` and passes it through. That grep is the
+check this project skipped before.
+
+**Defect 2 — IN FRONT denominator.** Was `% of rank>=1` (mixes in ~3000 sword swings → reads ~3%); now
+`% of rank>=1 polearm thrusts` (the meaningful ~30%). The regression test reproduces the exact 3-vs-30
+divergence with an assertion on the rendered fragment `"30.0% of rank>=1 polearm thrusts"` — NOT a bare
+`"30.0%"` (which contains `"0.0%"`; substring asserts in this file are fragile). The advisor caught that the
+existing line-210 test would have falsely passed against the new label (its setup made both denominators
+100%), so it was repurposed to the 100% ceiling case with a tightened assertion.
+
+**dt-clamp slow-motion — CLOSED as a negative result.** Mark's play report ("big battles were normal, no slow
+motion") answers the standing gameplay question the last three sessions kept deferring. The ~62k clamps/launch
+were expected by construction; the symptom does not exist. Documented as a negative result so nobody re-derives
+it, and the DEFERRED/AWAITING sections in SESSION-STATE are deleted.
+
+**Also answered Mark's mechanism question** about the friendly-passthrough behaviour: the mod does NOT slow a
+swing through a friendly — it makes the contact cost nothing during wind-up (`WindupTransparencyPatch`, first
+25%) and forces crush-through on a friendly's *shield* block (`FriendlyBlockPassthroughPatch`). Past the 25%
+wind-up, a friendly directly in the live arc STILL stops the blade — that is the unbuilt Stage 2 collision case.
+
+**Files:** `LiveArcCensus.cs`, `LiveArcAggregate.cs`, both test files, the spec (two RESOLVED notes added).
+**Next:** nothing pending here. Commit is awaiting Mark's go (no-auto-commit rule). Deploy when the game closes.
+
+---
 ## 2026-07-29 — closing the loop: the wielding fix was VALIDATED, and this repo's census was the outcome instrument
 
 No PSW code touched (still `9fae4a1` / `master@fb6bf4b`). Doc correction only. The 07-21 pt3 entry below

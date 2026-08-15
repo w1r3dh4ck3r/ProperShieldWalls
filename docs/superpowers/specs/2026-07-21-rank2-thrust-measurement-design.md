@@ -153,6 +153,12 @@ private static readonly Dictionary<string, int> _liveArcCensus = new Dictionary<
 > **Re-bucket around 150 / 180 / 200 before reusing this instrument.**
 > The reading itself is sound: `WeaponComponentData.WeaponLength` was verified by decompile to be a plain
 > `int` in cm parsed from the `weapon_length` XML attribute.
+>
+> **RESOLVED (2026-08-15).** The instrument no longer reports a single `reach≥200` cutoff. `LengthBucket`
+> is re-bucketed to `<120 / 120-149 / 150-179 / 180-199 / 200+` and `LiveArcAggregate` now renders a per-bucket
+> **`rank>=1 reach distribution`** line instead of the degenerate `rank>=1 with reach>=200` line named in §5
+> row 3 below. Any future threshold question is answered by summing buckets — no cutoff to re-calibrate. So §5
+> row 3's `reach ≥ 200` predicate describes the ORIGINAL Stage-1 run only; a re-run reads the distribution.
 | strike type | `cd.StrikeType` | `Thrust` / `Swing` |
 | attack direction | `cd.AttackDirection` | verbatim enum name |
 
@@ -242,6 +248,10 @@ have produced a confidently incorrect verdict:
 > ~1%. Correctly: **9/282 = 3.2% in a loose Line, 32/108 = 29.6% in a packed Shield Wall.** So the Stage 2
 > premise is sound in packed order, and formation is the deciding variable. The instrument still prints the
 > misleading denominator on that line — **fix before reusing.**
+>
+> **RESOLVED (2026-08-15).** The `IN FRONT` line now prints `% of rank>=1 polearm thrusts` (its only
+> meaningful denominator); the misleading `% of rank>=1` reading is gone. A regression test reproduces the
+> exact 3-vs-30 divergence. 98 tests green.
 
 **Two caveats that cap how far row 2 can be trusted:**
 

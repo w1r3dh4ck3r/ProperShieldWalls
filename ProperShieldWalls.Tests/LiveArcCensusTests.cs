@@ -33,14 +33,30 @@ public class LiveArcCensusTests
     [Fact]
     public void LengthBucket_Boundaries()
     {
+        // Re-bucketed around 150/180/200 (2026-08-15). The native roster tops out at ~200cm,
+        // so the old 200-279 / 280+ buckets were near-empty and the >=200 decision degenerate;
+        // resolution now lives where weapons actually cluster (120-199).
         Assert.Equal("<120", LiveArcCensus.LengthBucket(0));
         Assert.Equal("<120", LiveArcCensus.LengthBucket(119));
-        Assert.Equal("120-199", LiveArcCensus.LengthBucket(120));
-        Assert.Equal("120-199", LiveArcCensus.LengthBucket(199));
-        Assert.Equal("200-279", LiveArcCensus.LengthBucket(200));
-        Assert.Equal("200-279", LiveArcCensus.LengthBucket(279));
-        Assert.Equal("280+", LiveArcCensus.LengthBucket(280));
-        Assert.Equal("280+", LiveArcCensus.LengthBucket(9999));
+        Assert.Equal("120-149", LiveArcCensus.LengthBucket(120));
+        Assert.Equal("120-149", LiveArcCensus.LengthBucket(149));
+        Assert.Equal("150-179", LiveArcCensus.LengthBucket(150));
+        Assert.Equal("150-179", LiveArcCensus.LengthBucket(179));
+        Assert.Equal("180-199", LiveArcCensus.LengthBucket(180));
+        Assert.Equal("180-199", LiveArcCensus.LengthBucket(199));
+        Assert.Equal("200+", LiveArcCensus.LengthBucket(200));
+        Assert.Equal("200+", LiveArcCensus.LengthBucket(9999));
+    }
+
+    [Fact]
+    public void LengthBucketOrder_IsTheCanonicalRenderOrder()
+    {
+        // Single source of truth: LiveArcAggregate renders the reach distribution in exactly
+        // this order, and LengthBucket returns exactly these labels. A change here is a
+        // deliberate, visible change to both.
+        Assert.Equal(
+            new[] { "<120", "120-149", "150-179", "180-199", "200+" },
+            LiveArcCensus.LengthBucketOrder);
     }
 
     [Fact]
@@ -69,7 +85,7 @@ public class LiveArcCensusTests
 
         Assert.Contains("rank=2", key);
         Assert.Contains("wpn=OneHandedPolearm", key);
-        Assert.Contains("len=200-279", key);
+        Assert.Contains("len=200+", key);
         Assert.Contains("strike=Thrust", key);
         Assert.Contains("dir=Up", key);
     }

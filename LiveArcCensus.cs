@@ -38,15 +38,27 @@ namespace ProperShieldWalls
         }
 
         /// <summary>
-        /// Reach buckets. The boundary that matters is ~200: below it a weapon cannot plausibly
-        /// reach the enemy front rank from rank 2 over roughly 1 m of rank spacing.
+        /// Canonical ordered list of reach-bucket labels -- the SINGLE source of truth for both the
+        /// labels LengthBucket returns AND the order LiveArcAggregate renders the reach distribution
+        /// in. Keeping the boundaries in one place is deliberate: a second copy of these thresholds
+        /// living in the aggregate is exactly the drift trap this census hit before.
+        /// </summary>
+        internal static readonly string[] LengthBucketOrder =
+            { "<120", "120-149", "150-179", "180-199", "200+" };
+
+        /// <summary>
+        /// Reach buckets, re-calibrated around 150/180/200 (2026-08-15). This game's weapon roster
+        /// clusters in 120-199cm and tops out near 200, so the old 200-279 / 280+ tail buckets were
+        /// near-empty and a ">=200" decision fired almost regardless of the army. Resolution now
+        /// lives where the data actually is. Labels MUST match LengthBucketOrder.
         /// </summary>
         internal static string LengthBucket(int weaponLength)
         {
             if (weaponLength < 120) return "<120";
-            if (weaponLength < 200) return "120-199";
-            if (weaponLength < 280) return "200-279";
-            return "280+";
+            if (weaponLength < 150) return "120-149";
+            if (weaponLength < 180) return "150-179";
+            if (weaponLength < 200) return "180-199";
+            return "200+";
         }
 
         /// <summary>

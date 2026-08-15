@@ -1,38 +1,29 @@
 # Session State — ProperShieldWalls
 
-## Current Task — SPRINT 3 COMPLETE. Stage 1 ANSWERED and MERGED to master. Nothing pending here.
-Mark's goal: **rear-rank spearmen should thrust over their allies' heads into the enemy front rank.**
-Stage 1 was measurement-only (zero gameplay change) and it is DONE: built, deployed, measured over two
-battles, decision rule applied, merged (`master@37c30a4`, 95 tests, deployed + chain-verified).
+## Current Task (2026-08-15) — TWO CENSUS INSTRUMENT DEFECTS FIXED (Mark's pick). Nothing pending here.
+Both recorded census defects are fixed under TDD (98 tests green, no warnings). The census is now trustworthy
+for a future Stage 2 collision measurement — which is still the only unbuilt half of Mark's goal.
 
-**THE ANSWER — do not re-measure, do not re-derive:** decision-rule **row 3 fired. Blocker 2 is REAL.**
-Rear ranks are NOT idle (80.6% of weapon strikes come from rank>=1) but wield a polearm in only **3.2%**
-of them and **88.2% of their strikes are Swings**. They attack constantly holding **swords**.
-**=> Stage 2 is the WIELDING fix FIRST.** The collision fix alone would have been wasted.
+1. **Reach bucketing** — the degenerate `reach>=200` boolean is replaced by a per-bucket **reach distribution**
+   (`<120/120-149/150-179/180-199/200+`). Deliberately NOT a re-picked threshold (that is the same sin with a new
+   number); a distribution is answerable by summing for any future cutoff. Canonical order lives in ONE place,
+   `LiveArcCensus.LengthBucketOrder`, so the thresholds cannot drift into a second copy (the trap this project hit).
+2. **IN FRONT denominator** — was `% of rank>=1` (mixed ~3000 sword swings into the denominator → read ~3%); now
+   `% of rank>=1 polearm thrusts` (the meaningful ~30%). A regression test reproduces the exact 3-vs-30 divergence.
 
-**Second measured finding — formation is the deciding variable.** The "man directly in front blocks the
-thrust" case is **3.2% in a loose Line (spacing=2) but 29.6% in a packed ShieldWall (spacing=0)**, read
-against rank>=1 polearm thrusts. So the Stage 2 premise IS sound in packed order — worth doing, after wielding.
+Sprint 3 (Stage 1) remains COMPLETE and MERGED (`master@37c30a4`); the Stage 2 collision fix is still unbuilt.
+Wielding fix DONE + validated in-game 2026-07-21 (lives in SpearPreferenceFork). Numbers: `notes.md` 07-21 pt1/pt2.
 
-Spec (carries both correction boxes): `docs/superpowers/specs/2026-07-21-rank2-thrust-measurement-design.md`
-Plan: `docs/superpowers/plans/2026-07-21-rank2-thrust-measurement.md`
-Ledger: `.superpowers/sdd/progress.md` (Sprint 3). Numbers + reasoning: `notes.md` 2026-07-21 pt1 + pt2.
+**Mark's play report closed the dt-clamp question** (2026-08-15): heavy/big battles play NORMALLY, no slow motion.
+That standing gameplay question is answered — no fault — and its old DEFERRED/AWAITING sections are removed.
 
-## Last Action (2026-07-29) — reconciled the pointer to the validated wielding fix
-Committed `1591663`: SESSION-STATE + notes.md corrected to reflect the rear-rank wielding fix validated
-in-game 2026-07-21 (was still framed as "awaiting battle"). No PSW code changed (still `9fae4a1`).
-(Prior: `feat/rank2-thrust-census` merged `--no-ff` into master 2026-07-21; that branch is safe to delete.)
-
-## ⚠️ TWO INSTRUMENT DEFECTS — fix BEFORE reusing this census for anything
-1. **`reach>=200` bucket is mis-calibrated.** Across ~9000 events only `<120` and `120-199` ever appeared;
-   native `mpitems.xml` tops out at `weapon_length=200`. The threshold came from an assumed "~3m spear" that
-   does not match this game (weapons cluster 100-200cm; crafted Handle pieces DO reach 295.5cm, so it is the
-   extreme tail, not impossible). **Re-bucket around 150/180/200.** The READ is sound — `WeaponLength` is a
-   plain int cm from the `weapon_length` XML attr (decompile-verified).
-2. **The `IN FRONT` line prints a misleading denominator** (`% of rank>=1`, which mixes in ~3000 sword
-   swings → reads 1% when the meaningful figure is 30%). Must be `% of rank>=1 polearm thrusts`.
-   This is the SAME denominator trap a review already caught on the reach line — it survived onto another
-   line. Pattern written up in the wiki: [[patterns-across-projects]].
+## Last Action (2026-08-15) — fixed both defects (TDD, red→green), 98 tests pass, DLL builds clean
+Edited `LiveArcCensus.cs` (LengthBucket + new LengthBucketOrder) and `LiveArcAggregate.cs` (reach distribution
+replaces `_rank1PlusReach200`; IN FRONT uses new `PctOfRankOnePlusPolearmThrust`). Tests rewritten first, watched
+fail (CS0117 missing LengthBucketOrder), then green (98/98). Mod DLL built clean (0 warnings). Grep confirmed no
+second copy of the `200`/reach logic. **NOT committed** (no-auto-commit rule — awaiting Mark's go). **NOT deployed**
+— game was running (Mark playing); code is inert with `DiagnosticLogging=False`, so deploy waits for game close.
+Files changed on disk: `LiveArcCensus.cs`, `LiveArcAggregate.cs`, both test files, the spec, `notes.md`, this file.
 
 ## Deployed 2026-07-13
 - **`SpearPreferenceFork@10f2e06`** — **VALIDATED IN-GAME 2026-07-17, flapping stopped. CLOSED.** Schmitt trigger
@@ -44,14 +35,6 @@ in-game 2026-07-21 (was still framed as "awaiting battle"). No PSW code changed 
   logging **unconditionally on the battle hot path** — 175,359 of 186,482 lines, **94% of a 28 MB day-log** — and
   `SubModule.Log` also does a `Debug.Print` and a UDP datagram per call. Now gated behind
   `EnableMissionTickDiagnostics`. The `TryRemove` is load-bearing and stays unconditional.
-
-## ⏳ AWAITING MARK (ask before anything else)
-1. **Do heavy battles feel like SLOW MOTION?** — the dt-clamp question below. **Status (2026-07-29): still
-   open, unanswered, and DEFERRED.** Mark's declared next work is the claude-harness SESSION-STATE
-   staleness **write-through gate** (a different repo — see its handoff), not this. So dt-clamp stays the
-   standing PSW gameplay question awaiting Mark's one-battle in-game verdict; nothing to do here until he
-   gives it. (Measurement toggles already restored — live config 2026-07-29: `DiagnosticLogging=False`,
-   `CrampedAttackGating=True`.)
 
 ## PARKED (2026-07-13) — RBMAI re-emits its ENTIRE detour set every mission. Root NAMED, no symptom, NOT hunted.
 This is the `HarmonySharedState.originals +230/battle` item the census logged and nobody chased. **It is NOT a
@@ -90,17 +73,18 @@ and it would have rebuilt that wrong belief every session.
 upstream re-patches per mission (likely to catch mission-assembly types that load late); hoisting it to `SubModule`
 is a **behaviour change needing in-game validation** — an expensive battle from Mark — bought with no symptom.
 
-## Next Step — DEFERRED (immediate next is the claude-harness staleness gate, a different repo). The dt clamp: START FROM THE SYMPTOM, NOT THE COUNTER
-`MissionTickGuard` clamped dt **62,000 times in one launch** (2026-07-13). **Before hunting this, know that the
-count is expected by construction:** the clamp fires whenever a frame exceeds the cap, and above
-`HighLoadAgentThreshold = 800` agents the cap is `MaxDtHighLoad = 0.020f` — **50 fps**. A 1000-agent battle almost
-certainly runs below 50 fps, so the guard clamps **nearly every frame**. The number is not evidence of a fault.
+## dt-clamp slow-motion — CLOSED as a negative result (2026-08-15). Do not reopen.
+Asked and REFUTED: Mark confirms heavy/big battles play normally, no slow motion. The `MissionTickGuard` dt-clamp
+firing ~62,000×/launch was expected by construction (clamps nearly every frame above 800 agents at the 50 fps cap)
+and is NOT a felt fault. This was the standing "start from the symptom" gameplay question; the symptom does not
+exist. (Source, if ever needed again: `MapEventNullFix/Patches/MissionTickGuardPatch.cs:31-33`, clamp sites `:236`/`:318`.)
 
-**The real question:** clamping dt below the true frame time advances less game-time than wall-clock, so **heavy
-battles may be running in slow motion.** That is a gameplay symptom Mark can confirm or refute in one battle, for
-free. **Ask him first.** If he cannot feel it, there is nothing here — this project has already burned six
-sessions on a growing number with no named symptom, and this is the same shape.
-(Source: `MapEventNullFix/Patches/MissionTickGuardPatch.cs:31-33`, clamp sites at `:236` and `:318`.)
+## Next Step — nothing pending in THIS repo. The only unbuilt half of Mark's goal is the Stage 2 collision fix.
+The census is now trustworthy (both defects fixed). If Mark wants rear-rank spearmen to thrust THROUGH the ally
+directly in front (measured ~29.6% blocked in packed ShieldWall), that is the Stage 2 collision fix — new
+forward-transparency logic in `Patches/WindupTransparencyPatch.cs` (the `live-arc` guard inside `Classify`). It
+needs an in-game battle from Mark to validate, and the open unknown is whether the native capsule sweep, once
+un-frozen by `ContinueChecking`, actually reaches the enemy behind. Do not start it unless Mark asks.
 
 **On the memory leak: NOTHING. Do not reopen without a symptom.** It was MEASURED and closed — see the wiki page
 `bannerlord-memory-leak-census`. Doubling retained Missions (3→6) cost **0.4 MB** of an 87 MB heap; native
@@ -167,10 +151,8 @@ wield **3.2% → 39.5%**, swing share 88.2% → 52.6%, absolute polearm thrusts 
 *"I like the way the battle is going visually."* SpearPreferenceFork defaults kept, no code change. Full
 write-up: `~/AI/projects/Modding/Bannerlord/tooling/bannerlordmodding/notes.md` (2026-07-21 pt3).
 
-**Still-open debt in this repo (not blocking — the census's job is done):** the two instrument defects
-noted above — `reach>=200` bucketing (`LiveArcCensus.cs:48-49`) and the `IN FRONT` denominator
-(`LiveArcAggregate.cs:137`, should be `% of rank≥1 polearm thrusts`) — remain unfixed. They only matter
-IF the census is reused for a Stage 2 collision measurement.
+**Census instrument debt: FIXED 2026-08-15** (reach distribution + IN FRONT denominator; 98 tests green). The
+census is trustworthy for a Stage 2 reuse. Nothing left to fix here.
 
 **Dead on arrival, do not propose it:** RBM favour multipliers. `SpearPreferenceFork` resets melee/polearm
 favours to `1f` for every human, killing RBM's own multipliers game-wide, and Mark ruled that by design
@@ -182,4 +164,4 @@ If Stage 2's collision half is ever built, the file here is `Patches/WindupTrans
 un-frozen by `ContinueChecking`, actually reaches the enemy behind. Only an in-game test settles that.
 Re-Read any file before editing — compaction wipes the harness's read-state.
 
-<!-- session-state-sync: last written by session fef42af2 at 2026-07-29 18:43:41 -0300 -->
+<!-- session-state-sync: last written by session 98385755 at 2026-08-15 11:30:10 -0300 -->

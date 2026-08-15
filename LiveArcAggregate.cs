@@ -23,7 +23,7 @@ namespace ProperShieldWalls
         private int _rank1PlusPolearmThrust;
         private int _rank1PlusPolearmSwing;
         private int _rank1PlusPolearm;
-        private int _rank1PlusReach200;
+        private readonly Dictionary<string, int> _rank1PlusReachByBucket = new Dictionary<string, int>();
         private int _rank1PlusThrust;
         private int _rank1PlusSwing;
         private int _rank1PlusPolearmThrustFront;
@@ -62,7 +62,9 @@ namespace ProperShieldWalls
             if (isPolearm) _rank1PlusPolearm++;
             if (isPolearm && isThrust) _rank1PlusPolearmThrust++;
             if (isPolearm && isSwing) _rank1PlusPolearmSwing++;
-            if (weaponLength >= 200) _rank1PlusReach200++;
+            string reachBucket = LiveArcCensus.LengthBucket(weaponLength);
+            _rank1PlusReachByBucket.TryGetValue(reachBucket, out int reachCount);
+            _rank1PlusReachByBucket[reachBucket] = reachCount + 1;
             if (isThrust) _rank1PlusThrust++;
             if (isSwing) _rank1PlusSwing++;
             if (isPolearm && isThrust && relativePosition == "front") _rank1PlusPolearmThrustFront++;
@@ -108,9 +110,17 @@ namespace ProperShieldWalls
                 "rank>=1 polearm Thrust: {0} ({1}% of weapon strikes, {2}% of rank>=1)",
                 _rank1PlusPolearmThrust, PctOfWeaponStrikes(_rank1PlusPolearmThrust), PctOfRankOnePlus(_rank1PlusPolearmThrust)));
 
-            lines.Add(string.Format(CultureInfo.InvariantCulture,
-                "rank>=1 with reach>=200: {0} ({1}% of weapon strikes, {2}% of rank>=1)",
-                _rank1PlusReach200, PctOfWeaponStrikes(_rank1PlusReach200), PctOfRankOnePlus(_rank1PlusReach200)));
+            // Reach as a per-bucket distribution over rank>=1 strikes, NOT a single ">=200" boolean
+            // (defect 1, 2026-08-15): the roster tops out near 200cm so that cutoff fired ~0%
+            // regardless of the army. A distribution can't be mis-calibrated -- any future threshold
+            // is answered by summing buckets. Order comes from LiveArcCensus.LengthBucketOrder.
+            string reachDist = "rank>=1 reach distribution:";
+            foreach (string bucket in LiveArcCensus.LengthBucketOrder)
+            {
+                _rank1PlusReachByBucket.TryGetValue(bucket, out int count);
+                reachDist += " " + bucket + "=" + count.ToString(CultureInfo.InvariantCulture);
+            }
+            lines.Add(reachDist);
 
             lines.Add(string.Format(CultureInfo.InvariantCulture,
                 "rank>=1 Thrust: {0} vs Swing: {1}", _rank1PlusThrust, _rank1PlusSwing));
@@ -131,11 +141,14 @@ namespace ProperShieldWalls
                 _rank1PlusPolearmThrust, _rank1PlusPolearmSwing, _rank1PlusPolearm,
                 PctOfRankOnePlusPolearm(_rank1PlusPolearmThrust), PctOfRankOnePlusPolearm(_rank1PlusPolearmSwing)));
 
-            // F1 applies here too: _rank1PlusPolearmThrustFront <= _rank1Plus by construction,
-            // same shape as reach>=200 above, so this line needs the same second denominator.
+            // Defect 2 (2026-08-15): the denominator is rank>=1 POLEARM THRUSTS -- of which "in
+            // front" is a strict subset -- NOT all rank>=1. The old "% of rank>=1" mixed ~3000 sword
+            // swings into the denominator and read ~3% where the meaningful figure was ~30%. Same
+            // wrong-denominator trap the Task 7 review caught on the reach line, surviving onto a
+            // second line; this closes it.
             lines.Add(string.Format(CultureInfo.InvariantCulture,
-                "rank>=1 polearm Thrust IN FRONT (rel=front): {0} ({1}% of weapon strikes, {2}% of rank>=1)",
-                _rank1PlusPolearmThrustFront, PctOfWeaponStrikes(_rank1PlusPolearmThrustFront), PctOfRankOnePlus(_rank1PlusPolearmThrustFront)));
+                "rank>=1 polearm Thrust IN FRONT (rel=front): {0} ({1}% of rank>=1 polearm thrusts)",
+                _rank1PlusPolearmThrustFront, PctOfRankOnePlusPolearmThrust(_rank1PlusPolearmThrustFront)));
             lines.Add(string.Format(CultureInfo.InvariantCulture,
                 "detached: {0} ({1}%)", _detached, PctOfWeaponStrikes(_detached)));
 
@@ -152,15 +165,27 @@ namespace ProperShieldWalls
 
         /// <summary>
         /// Percentage of the rank>=1 population specifically -- a SEPARATE denominator from
-        /// PctOfWeaponStrikes, guarded independently against divide-by-zero (F1). §5 row 3 asks a
-        /// question about composition WITHIN rank>=1 ("do they carry reach>=200"), not about
-        /// rank>=1's share of all weapon strikes; answering it against the wrong denominator is
-        /// the headline bug this file exists to fix.
+        /// PctOfWeaponStrikes, guarded independently against divide-by-zero (F1). Used by the
+        /// rank>=1 polearm Thrust line, which asks about composition WITHIN rank>=1 ("what share
+        /// of the rear ranks thrust with a polearm"), not about rank>=1's share of all weapon
+        /// strikes; answering that against the wrong denominator is the bug class this file fixes.
         /// </summary>
         private string PctOfRankOnePlus(int n)
         {
             if (_rank1Plus == 0) return "0.0";
             double pct = 100.0 * n / _rank1Plus;
+            return pct.ToString("0.0", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Percentage of the rank>=1 polearm THRUST population specifically, guarded independently
+        /// against divide-by-zero. "In front" is a strict subset of polearm thrusts, so this is
+        /// bounded 0-100%. The only meaningful denominator for the IN FRONT line (defect 2).
+        /// </summary>
+        private string PctOfRankOnePlusPolearmThrust(int n)
+        {
+            if (_rank1PlusPolearmThrust == 0) return "0.0";
+            double pct = 100.0 * n / _rank1PlusPolearmThrust;
             return pct.ToString("0.0", CultureInfo.InvariantCulture);
         }
 
