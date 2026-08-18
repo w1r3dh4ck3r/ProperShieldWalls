@@ -1,34 +1,36 @@
 # Session State — ProperShieldWalls
 
-## Current Task (2026-08-15) — TWO CENSUS INSTRUMENT DEFECTS FIXED (Mark's pick). Nothing pending here.
-Both recorded census defects are fixed under TDD (98 tests green, no warnings). The census is now trustworthy
-for a future Stage 2 collision measurement — which is still the only unbuilt half of Mark's goal.
+## Current Task (2026-08-18) — Mark ENABLED PSW + played; verified as far as logs allow. Awaiting his proof battle.
+Verification-only session, no code touched (still `master@9287e57` / DLL `70a5b10`). Mark played a few battles and
+asked whether the weapon-swing pass-through-allies feature works.
 
-1. **Reach bucketing** — the degenerate `reach>=200` boolean is replaced by a per-bucket **reach distribution**
-   (`<120/120-149/150-179/180-199/200+`). Deliberately NOT a re-picked threshold (that is the same sin with a new
-   number); a distribution is answerable by summing for any future cutoff. Canonical order lives in ONE place,
-   `LiveArcCensus.LengthBucketOrder`, so the thresholds cannot drift into a second copy (the trap this project hit).
-2. **IN FRONT denominator** — was `% of rank>=1` (mixed ~3000 sword swings into the denominator → read ~3%); now
-   `% of rank>=1 polearm thrusts` (the meaningful ~30%). A regression test reproduces the exact 3-vs-30 divergence.
+**LIVE STATE (supersedes the 08-15 "disabled" note):** PSW is now `<IsSelected>true</IsSelected>` in the live
+`LauncherData.xml` — Mark enabled it. Deployed DLL = current master (hash-matched). Mod loaded + behaviours ran
+across 4 launches on 08-17 (PerfScope). Zero PSW error lines. Settings register via `AttributeGlobalSettings`, so
+code defaults apply: `Enabled`/`WindupTransparency`/`FriendlyBlockPassthrough` = **true**, `DiagnosticLogging` =
+**false**. No `ModSettings/Global/ProperShieldWalls/` folder = MCM page never opened, not a fault.
 
-Sprint 3 (Stage 1) remains COMPLETE and MERGED (`master@37c30a4`); the Stage 2 collision fix is still unbuilt.
-Wielding fix DONE + validated in-game 2026-07-21 (lives in SpearPreferenceFork). Numbers: `notes.md` 07-21 pt1/pt2.
+**Verification boundary (durable):** with `DiagnosticLogging=false` PSW is a runtime **black box** — the
+`[PSW] Patches: N OK` load summary, `LogErrorThrottled`, the census, and per-hit `friend=1 → BYPASS` lines all go to
+`Debug.Print` (captured by nothing) or are gated on that flag. **PerfScope only instruments MissionBehaviours, NOT
+the two combat Harmony patches** (`Mission.MeleeHitCallback` / `MissionCombatMechanicsHelper.GetDefendCollisionResults`),
+so the actual pass-through cannot be confirmed from any log. Proven: loaded + configured on + error-free. NOT proven:
+that the pass-through fired.
 
-**Mark's play report closed the dt-clamp question** (2026-08-15): heavy/big battles play NORMALLY, no slow motion.
-That standing gameplay question is answered — no fault — and its old DEFERRED/AWAITING sections are removed.
+**Designed-behaviour reminder given to Mark:** an ally body in the live arc PAST the 25% wind-up still stops the
+blade (unbuilt Stage 2; ~29.6% rear-rank thrusts blocked in packed ShieldWall) — designed, not a bug. Live halves:
+wind-up transparency (first 25%) + friendly-shield crush-through.
 
-## Last Action (2026-08-15) — fixed both defects (TDD, red→green), 98 tests pass, DLL builds clean
-Edited `LiveArcCensus.cs` (LengthBucket + new LengthBucketOrder) and `LiveArcAggregate.cs` (reach distribution
-replaces `_rank1PlusReach200`; IN FRONT uses new `PctOfRankOnePlusPolearmThrust`). Tests rewritten first, watched
-fail (CS0117 missing LengthBucketOrder), then green (98/98). Mod DLL built clean (0 warnings). Grep confirmed no
-second copy of the `200`/reach logic. Committed + pushed `master@70a5b10` (7 files).
+## Last Action (2026-08-18) — read live LauncherData + MCM state + PerfScope; updated notes.md & this file
+No build, no deploy, no code edit. Confirmed enabled-state + defaults + black-box boundary from disk. Wrote the
+08-18 handoff to `notes.md` and reconciled this file (removed the stale "disabled / nothing to validate" claims).
 
-**DEPLOYED + POSITIONED 2026-08-15 (game closed).** `bl-deploy` put the DLL in
-`Modules/ProperShieldWalls/bin/Win64_Shipping_Client/` (sha256-verified, `deployed.json` = `master@70a5b10`) — the
-bin was EMPTY before, PSW had never actually been deployed. Inserted into the live SP load order at slot 38,
-between `RealisticCombatSounds` and `PickupMeleeWeapons`, **`IsSelected=false` (disabled)** — the exact slot from
-the 07-14 GoldStandard backup. LauncherData backup: `Configs/LauncherData.xml.bak_20260815_prePSWinsert`.
-(PSW had fallen out of the load order entirely; the 08-13 backup lacked it too.)
+## Prior deploy (2026-08-15) — DLL first-deployed + added to load order (was `IsSelected=false`, Mark since enabled)
+`bl-deploy` put the DLL in `Modules/ProperShieldWalls/bin/Win64_Shipping_Client/` (sha256-verified,
+`deployed.json` = `master@70a5b10`) — bin was EMPTY before, PSW had never actually been deployed. Two census
+instrument defects (reach bucketing + IN FRONT denominator) were fixed under TDD that day (98 tests green,
+`master@70a5b10`). dt-clamp slow-motion CLOSED as a negative result (Mark: big battles play normally).
+LauncherData backup: `Configs/LauncherData.xml.bak_20260815_prePSWinsert`.
 
 ## Deployed 2026-07-13
 - **`SpearPreferenceFork@10f2e06`** — **VALIDATED IN-GAME 2026-07-17, flapping stopped. CLOSED.** Schmitt trigger
@@ -84,7 +86,15 @@ firing ~62,000×/launch was expected by construction (clamps nearly every frame 
 and is NOT a felt fault. This was the standing "start from the symptom" gameplay question; the symptom does not
 exist. (Source, if ever needed again: `MapEventNullFix/Patches/MissionTickGuardPatch.cs:31-33`, clamp sites `:236`/`:318`.)
 
-## Next Step — nothing pending in THIS repo. The only unbuilt half of Mark's goal is the Stage 2 collision fix.
+## Next Step — Mark tests tomorrow (2026-08-18+). Get hard proof the pass-through fires.
+OPEN: Mark will play again. To convert the black box into a verified result, have him tick **Diagnostic Logging**
+ON in MCM for Proper Shield Walls, fight ONE battle, then read the census + on-screen `[PSW] Patches: N OK` (proves
+both patches applied) + per-hit `friend=1 prog=0.000 → BYPASS` lines (proves a friendly hit passed through). Arm via
+the MCM tick; only edit the live config directly if the game is confirmed closed (broad `bannerlord|taleworlds`
+match). Turn the flag back OFF afterwards. The fastest zero-cost discriminator is still Mark's own eyes: did swings
+pass cleanly through allies, or clang/stop?
+
+Beyond that, the only unbuilt half of Mark's goal is the Stage 2 collision fix.
 The census is now trustworthy (both defects fixed). If Mark wants rear-rank spearmen to thrust THROUGH the ally
 directly in front (measured ~29.6% blocked in packed ShieldWall), that is the Stage 2 collision fix — new
 forward-transparency logic in `Patches/WindupTransparencyPatch.cs` (the `live-arc` guard inside `Classify`). It

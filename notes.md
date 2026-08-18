@@ -1,6 +1,37 @@
 # ProperShieldWalls — AI Handoff Log
 
 
+## 2026-08-18 — Mark ENABLED PSW and played; verification session (no code touched, still `master@9287e57` / DLL `70a5b10`)
+
+Mark played a few battles with PSW on and asked whether it's working, esp. the weapon-swing pass-through-allies feature.
+
+**LIVE-STATE CHANGE (supersedes the 08-15 "kept DISABLED" handoff):** PSW is now `<IsSelected>true</IsSelected>`
+in the live `LauncherData.xml` — Mark enabled it himself. The doc said disabled; the live system wins. He played
+**4 launches on 08-17** (PerfScope run_ids 18:23 / 18:52 / 19:41 / 20:46).
+
+**Verified from disk:** deployed DLL = current master (`70a5b10`, sha-matched `deployed.json`); module loaded and
+its behaviours executed (`ShieldRotationBehavior.OnMissionTick`, `CrowdStateBehavior.OnAgentBuild` in PerfScope);
+zero PSW error lines anywhere visible. `Settings : AttributeGlobalSettings<Settings>` (valid Id/DisplayName) so MCM
+auto-registers it and **code defaults apply**: `Enabled`, `WindupTransparency`, `FriendlyBlockPassthrough` all
+**true**, `DiagnosticLogging` **false**. No `ModSettings/Global/ProperShieldWalls/` folder exists — explained (the
+MCM page was never opened, so no JSON was written), NOT evidence of non-registration.
+
+**THE DURABLE FINDING — with `DiagnosticLogging=false`, PSW is a runtime black box.** Every channel the mod uses to
+report itself routes to `Debug.Print` (captured by nothing on this box) or is gated on that flag: the
+`[PSW] Patches: N OK` load summary, `LogErrorThrottled`, the census, and the per-hit `friend=1 → BYPASS` traces.
+And **PerfScope only instruments MissionBehaviours, not the two combat Harmony patches** (`Mission.MeleeHitCallback`
+/ `MissionCombatMechanicsHelper.GetDefendCollisionResults`), so those two — the actual pass-through — cannot be
+confirmed from any log. => I could NOT prove the pass-through fired; only that the mod was loaded, configured on,
+and error-free. This is why arming `DiagnosticLogging` for one battle is the only clean proof path.
+
+**Framing reminder given to Mark:** an ally *body* in the live arc **past** the 25% wind-up still stops the blade —
+that's the unbuilt Stage 2 (census measured ~29.6% rear-rank thrusts blocked by the man ahead in packed ShieldWall),
+**designed, not a bug**. The two live halves are wind-up transparency (first 25%) + friendly-shield crush-through.
+
+**Next:** Mark tests tomorrow (2026-08-18+). For hard proof: tick **Diagnostic Logging** ON in MCM for PSW, fight
+one battle, then read the census + `friend=1 prog=0.000 → BYPASS` lines. Arm via the MCM tick, not by editing the
+live config (unless the game is confirmed closed with the broad `bannerlord|taleworlds` match).
+
 ## 2026-08-15 (pt2) — DEPLOYED + positioned in the load order, kept DISABLED (Mark's request)
 
 Deployed the fixed DLL and re-added PSW to the live modlist. Two facts the deploy surfaced, both worth knowing:
